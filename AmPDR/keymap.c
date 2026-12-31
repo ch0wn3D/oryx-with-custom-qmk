@@ -14,14 +14,17 @@ enum custom_keycodes {
 
 
 
-#define DUAL_FUNC_0 LT(15, KC_6)
+#define DUAL_FUNC_0 LT(3, KC_F24)
+#define DUAL_FUNC_1 LT(2, KC_F11)
+#define DUAL_FUNC_2 LT(15, KC_F23)
+#define DUAL_FUNC_3 LT(5, KC_F14)
 
 const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
   [0] = LAYOUT_voyager(
     DUAL_FUNC_0,    KC_1,           KC_2,           KC_3,           KC_4,           LT(3, KC_5),                                    KC_6,           KC_7,           KC_8,           KC_9,           KC_0,           KC_BSPC,        
     KC_TAB,         KC_B,           KC_F,           KC_L,           KC_K,           KC_Q,                                           KC_P,           KC_G,           KC_O,           KC_U,           KC_DOT,         KC_MINUS,       
-    MT(MOD_LSFT, KC_DELETE),KC_N,           KC_S,           KC_H,           KC_T,           KC_M,                                           KC_Y,           KC_C,           KC_A,           KC_E,           KC_I,           KC_RIGHT_SHIFT, 
-    KC_LEFT_GUI,    MT(MOD_LALT, KC_X),KC_V,           KC_J,           KC_D,           KC_Z,                                           KC_QUOTE,       KC_W,           KC_SCLN,        KC_SLASH,       MT(MOD_RALT, KC_COMMA),KC_RIGHT_CTRL,  
+    MT(MOD_LSFT, KC_DELETE),KC_N,           KC_S,           KC_H,           KC_T,           KC_M,                                           KC_Y,           DUAL_FUNC_2,    DUAL_FUNC_3,    KC_E,           KC_I,           KC_RIGHT_SHIFT, 
+    KC_LEFT_GUI,    MT(MOD_LALT, KC_X),DUAL_FUNC_1,    KC_J,           KC_D,           KC_Z,                                           KC_QUOTE,       KC_W,           KC_SCLN,        KC_SLASH,       MT(MOD_RALT, KC_COMMA),KC_RIGHT_CTRL,  
                                                     MT(MOD_LCTL, KC_R),OSL(1),                                         LT(2, KC_ENTER),KC_SPACE
   ),
   [1] = LAYOUT_voyager(
@@ -54,6 +57,13 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
   ),
 };
 
+const char chordal_hold_layout[MATRIX_ROWS][MATRIX_COLS] PROGMEM = LAYOUT(
+  'L', 'L', 'L', 'L', 'L', 'L', 'R', 'R', 'R', 'R', 'R', 'R',
+  'L', 'L', 'L', 'L', 'L', 'L', 'R', 'R', 'R', 'R', 'R', 'R',
+  'L', 'L', 'L', 'L', 'L', 'L', 'R', 'R', 'R', 'R', 'R', 'R',
+  'L', 'L', 'L', 'L', 'L', 'L', 'R', 'R', 'R', 'R', 'R', 'R',
+  '*', '*', '*', '*'
+);
 
 const uint16_t PROGMEM combo0[] = { KC_RIGHT_SHIFT, MT(MOD_LSFT, KC_DELETE), COMBO_END};
 
@@ -158,6 +168,51 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
           register_code16(KC_EQUAL);
         } else {
           unregister_code16(KC_EQUAL);
+        }  
+      }  
+      return false;
+    case DUAL_FUNC_1:
+      if (record->tap.count > 0) {
+        if (record->event.pressed) {
+          register_code16(KC_V);
+        } else {
+          unregister_code16(KC_V);
+        }
+      } else {
+        if (record->event.pressed) {
+          register_code16(LCTL(KC_V));
+        } else {
+          unregister_code16(LCTL(KC_V));
+        }  
+      }  
+      return false;
+    case DUAL_FUNC_2:
+      if (record->tap.count > 0) {
+        if (record->event.pressed) {
+          register_code16(KC_C);
+        } else {
+          unregister_code16(KC_C);
+        }
+      } else {
+        if (record->event.pressed) {
+          register_code16(LCTL(KC_C));
+        } else {
+          unregister_code16(LCTL(KC_C));
+        }  
+      }  
+      return false;
+    case DUAL_FUNC_3:
+      if (record->tap.count > 0) {
+        if (record->event.pressed) {
+          register_code16(KC_A);
+        } else {
+          unregister_code16(KC_A);
+        }
+      } else {
+        if (record->event.pressed) {
+          register_code16(LCTL(KC_A));
+        } else {
+          unregister_code16(LCTL(KC_A));
         }  
       }  
       return false;
