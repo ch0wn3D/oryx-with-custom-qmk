@@ -1,0 +1,11 @@
+#define LT_SCAR KC_F
+#define LT_ZCAR KC_W
+#define LT_UOGO KC_SCLN
+#define LT_UMAC KC_X
+#define LT_CCAR KC_COMM
+#define LT_AOGO KC_Q
+#define LT_EOGO KC_SLSH
+#define LT_EDOT KC_QUOT
+#define LT_IOGO KC_LBRC
+#define LT_DLQU ALGR(KC_COMM)
+#define LT_LDQU ALGR(KC_DOT)
