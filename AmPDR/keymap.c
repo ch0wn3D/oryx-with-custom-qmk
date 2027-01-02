@@ -18,7 +18,7 @@ enum tap_dance_codes {
   DANCE_0,
 };
 
-#define DUAL_FUNC_0 LT(2, KC_X)
+#define DUAL_FUNC_0 LT(9, KC_F7)
 
 const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
   [0] = LAYOUT_voyager(
@@ -26,7 +26,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     KC_TAB,         KC_W,           KC_C,           KC_M,           KC_P,           KC_K,                                           KC_J,           KC_Y,           KC_O,           KC_U,           KC_COMMA,       KC_MINUS,       
     OSM(MOD_LSFT),  KC_R,           KC_S,           KC_T,           KC_H,           KC_F,                                           KC_QUOTE,       KC_N,           KC_A,           KC_E,           KC_I,           OSM(MOD_RSFT),  
     CW_TOGG,        KC_Q,           KC_G,           KC_V,           KC_D,           KC_B,                                           KC_X,           KC_L,           KC_DOT,         KC_SCLN,        KC_Z,           TD(DANCE_0),    
-                                                    LT(5, KC_R),    OSL(1),                                         LT(2, KC_ENTER),KC_SPACE
+                                                    KC_SPACE,       LT(2, KC_ENTER),                                OSL(1),         TT(5)
   ),
   [1] = LAYOUT_voyager(
     KC_ESCAPE,      KC_TRANSPARENT, KC_TRANSPARENT, KC_QUES,        KC_UNDS,        KC_BSLS,                                        KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, 
