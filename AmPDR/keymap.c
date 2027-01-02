@@ -277,54 +277,98 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
 //----------------------------------MY STUFF-----------------------------------
 //-----------------------------------------------------------------------------
 
+// Plain key behind a layer-tap such as LT(5, KC_E). Oryx's dual-function keys
+// use layer numbers that don't exist, so they count as "no key".
+static uint16_t sunstone_key(uint16_t keycode) {
+  if (!IS_QK_LAYER_TAP(keycode)) return keycode;
+  return QK_LAYER_TAP_GET_LAYER(keycode) < ARRAY_SIZE(keymaps) ? QK_LAYER_TAP_GET_TAP_KEYCODE(keycode) : KC_NO;
+}
+
+// Magic key: what Alternate Repeat sends after each key.
 uint16_t get_alt_repeat_key_keycode_user(uint16_t keycode, uint8_t mods) {
-    if (!(mods & ~MOD_MASK_SHIFT)) {
-        switch (keycode) {
-            case KC_A: return KC_Y;
-            case KC_B: return KC_U;
-            case KC_H: return KC_Y;
-            case KC_K: return KC_N;
-            case KC_N: return KC_K;
-            case KC_R: return KC_L;
-            case KC_Y: return KC_DOT;
-        }
+  keycode = sunstone_key(keycode);
+  if (is_caps_word_on()) mods = 0; // Caps Word adds its own shift.
+  if (!(mods & ~MOD_MASK_SHIFT)) {
+    switch (keycode) {
+      case KC_A: return KC_Y;
+      case KC_B: return KC_U;
+      case KC_H: return KC_Y;
+      case KC_K: return KC_N;
+      case KC_N: return KC_K;
+      case KC_R: return KC_L;
+      case KC_Y: return KC_DOT;
     }
-    // Otherwise repeat the last key with its mods.
-    return ((mods | mods >> 4) & 0xF) << 8 | keycode;
+  }
+  // Otherwise repeat the last key, with its mods.
+  if (keycode <= QK_MODS_MAX) keycode |= ((mods | mods >> 4) & 0xF) << 8;
+  return keycode;
 }
- 
-// Magic output counts as the last key for the next rule.
-void post_process_record_user(uint16_t keycode, keyrecord_t *record) {
-    if (record->event.pressed && get_repeat_key_count()) {
-        set_last_keycode(keycode);
-        set_last_mods(0);
-    }
-}
- 
+
+// Adaptive swaps only apply this long after the previous key press.
+#define SUNSTONE_SWAP_TIMEOUT 2000 // ms
+
+static uint32_t sunstone_last_press = 0;
+
 // Adaptive swaps: what a key becomes after the last key, or KC_NO for no swap.
-#define SWAP(a, b) (keycode == (a) ? (b) : keycode == (b) ? (a) : KC_NO)
- 
-static uint16_t adaptive_swap(uint16_t keycode) {
-    uint8_t last_mods = get_last_mods();
-    uint8_t mods      = last_mods | get_mods() | get_oneshot_mods();
-    if (mods & ~MOD_MASK_SHIFT) return KC_NO; // Leave shortcuts alone.
- 
-    switch (get_last_keycode()) {
-        case KC_QUOT: return last_mods & MOD_MASK_SHIFT ? KC_NO : SWAP(KC_M, KC_Z); // ' but not "
-        case KC_E:    return SWAP(KC_Y, KC_U);
-        case KC_N:    return SWAP(KC_COMM, KC_H);
-        case KC_U:    return SWAP(KC_I, KC_O);
-    }
-    return KC_NO;
+#define SUNSTONE_SWAP(a, b) (keycode == (a) ? (b) : keycode == (b) ? (a) : KC_NO)
+
+static uint16_t sunstone_swap(uint16_t keycode, uint8_t mods) {
+  uint8_t last_mods = get_last_mods();
+  if ((mods | last_mods) & ~MOD_MASK_SHIFT) return KC_NO; // Leave shortcuts alone.
+  switch (sunstone_key(get_last_keycode())) {
+    case KC_QUOTE: return last_mods & MOD_MASK_SHIFT ? KC_NO : SUNSTONE_SWAP(KC_M, KC_Z); // ' but not "
+    case KC_E:     return SUNSTONE_SWAP(KC_Y, KC_U);
+    case KC_N:     return SUNSTONE_SWAP(KC_COMMA, KC_H);
+    case KC_U:     return SUNSTONE_SWAP(KC_I, KC_O);
+  }
+  return KC_NO;
 }
- 
-// Override the keycode before QMK processes it, and release the same one.
-bool pre_process_record_user(uint16_t keycode, keyrecord_t *record) {
-    static uint16_t swapped[MATRIX_ROWS][MATRIX_COLS];
-    if (IS_KEYEVENT(record->event)) {
-        uint16_t *swap = &swapped[record->event.key.row][record->event.key.col];
-        if (record->event.pressed) *swap = adaptive_swap(keycode);
-        if (*swap) record->keycode = *swap;
+
+static uint8_t sunstone_held[MATRIX_ROWS][MATRIX_COLS]; // Swapped key each switch is holding.
+
+// Runs on each press once tap-holds are settled, so rolls from LT(5, KC_E) work.
+bool remember_last_key_user(uint16_t keycode, keyrecord_t *record, uint8_t *remembered_mods) {
+  bool expired        = timer_elapsed32(sunstone_last_press) > SUNSTONE_SWAP_TIMEOUT;
+  sunstone_last_press = timer_read32();
+  if (expired) return true;
+  // Only swap keys on the base layer, so the symbol layer's comma stays a comma.
+  if (!IS_KEYEVENT(record->event) || read_source_layers_cache(record->event.key) != 0) return true;
+  uint16_t swap = sunstone_swap(keycode, *remembered_mods);
+  if (!swap) return true;
+  sunstone_held[record->event.key.row][record->event.key.col] = swap;
+  record->keycode = swap;
+  set_last_keycode(swap);
+  set_last_mods(*remembered_mods);
+  return false; // Already remembered, as the swapped key.
+}
+
+void post_process_record_user(uint16_t keycode, keyrecord_t *record) {
+  if (record->event.pressed) {
+    if (get_repeat_key_count()) { // Magic output counts as the last key.
+      set_last_keycode(keycode);
+      set_last_mods(0);
+      sunstone_last_press = timer_read32();
     }
-    return true;
+  } else if (IS_KEYEVENT(record->event)) {
+    uint8_t *held = &sunstone_held[record->event.key.row][record->event.key.col];
+    if (*held) unregister_code(*held);
+    *held = KC_NO;
+  }
+}
+
+// QMK's default Caps Word rules, plus: n then the comma key is h, so keep going.
+bool caps_word_press_user(uint16_t keycode) {
+  if (keycode == KC_COMMA && get_last_keycode() == KC_H) keycode = KC_H;
+  switch (keycode) {
+    case KC_A ... KC_Z:
+    case KC_MINUS:
+      add_weak_mods(MOD_BIT(KC_LSFT));
+      return true;
+    case KC_1 ... KC_0:
+    case KC_BSPC:
+    case KC_DEL:
+    case KC_UNDS:
+      return true;
+  }
+  return false;
 }
