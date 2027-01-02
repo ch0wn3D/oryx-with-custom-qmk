@@ -272,3 +272,59 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
   }
   return true;
 }
+
+//-----------------------------------------------------------------------------
+//----------------------------------MY STUFF-----------------------------------
+//-----------------------------------------------------------------------------
+
+uint16_t get_alt_repeat_key_keycode_user(uint16_t keycode, uint8_t mods) {
+    if (!(mods & ~MOD_MASK_SHIFT)) {
+        switch (keycode) {
+            case KC_A: return KC_Y;
+            case KC_B: return KC_U;
+            case KC_H: return KC_Y;
+            case KC_K: return KC_N;
+            case KC_N: return KC_K;
+            case KC_R: return KC_L;
+            case KC_Y: return KC_DOT;
+        }
+    }
+    // Otherwise repeat the last key with its mods.
+    return ((mods | mods >> 4) & 0xF) << 8 | keycode;
+}
+ 
+// Magic output counts as the last key for the next rule.
+void post_process_record_user(uint16_t keycode, keyrecord_t *record) {
+    if (record->event.pressed && get_repeat_key_count()) {
+        set_last_keycode(keycode);
+        set_last_mods(0);
+    }
+}
+ 
+// Adaptive swaps: what a key becomes after the last key, or KC_NO for no swap.
+#define SWAP(a, b) (keycode == (a) ? (b) : keycode == (b) ? (a) : KC_NO)
+ 
+static uint16_t adaptive_swap(uint16_t keycode) {
+    uint8_t last_mods = get_last_mods();
+    uint8_t mods      = last_mods | get_mods() | get_oneshot_mods();
+    if (mods & ~MOD_MASK_SHIFT) return KC_NO; // Leave shortcuts alone.
+ 
+    switch (get_last_keycode()) {
+        case KC_QUOT: return last_mods & MOD_MASK_SHIFT ? KC_NO : SWAP(KC_M, KC_Z); // ' but not "
+        case KC_E:    return SWAP(KC_Y, KC_U);
+        case KC_N:    return SWAP(KC_COMM, KC_H);
+        case KC_U:    return SWAP(KC_I, KC_O);
+    }
+    return KC_NO;
+}
+ 
+// Override the keycode before QMK processes it, and release the same one.
+bool pre_process_record_user(uint16_t keycode, keyrecord_t *record) {
+    static uint16_t swapped[MATRIX_ROWS][MATRIX_COLS];
+    if (IS_KEYEVENT(record->event)) {
+        uint16_t *swap = &swapped[record->event.key.row][record->event.key.col];
+        if (record->event.pressed) *swap = adaptive_swap(keycode);
+        if (*swap) record->keycode = *swap;
+    }
+    return true;
+}
