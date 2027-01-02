@@ -18,15 +18,15 @@ enum tap_dance_codes {
   DANCE_0,
 };
 
-#define DUAL_FUNC_0 LT(13, KC_S)
+#define DUAL_FUNC_0 LT(2, KC_X)
 
 const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
   [0] = LAYOUT_voyager(
     DUAL_FUNC_0,    KC_1,           KC_2,           KC_3,           KC_4,           LT(3, KC_5),                                    KC_6,           KC_7,           KC_8,           KC_9,           KC_0,           KC_BSPC,        
-    KC_TAB,         KC_V,           KC_D,           KC_L,           KC_W,           KC_QUOTE,                                       KC_COMMA,       KC_F,           KC_U,           KC_O,           KC_Y,           KC_MINUS,       
-    OSM(MOD_LSFT),  KC_S,           KC_T,           KC_R,           QK_ALT_REPEAT_KEY,KC_M,                                           KC_B,           KC_N,           KC_I,           KC_A,           KC_H,           OSM(MOD_RSFT),  
-    CW_TOGG,        KC_Q,           KC_J,           KC_X,           KC_C,           KC_G,                                           KC_K,           KC_P,           KC_DOT,         KC_SCLN,        KC_Z,           TD(DANCE_0),    
-                                                    KC_SPACE,       LT(2, KC_ENTER),                                OSL(1),         LT(5, KC_E)
+    KC_TAB,         KC_W,           KC_C,           KC_M,           KC_P,           KC_K,                                           KC_J,           KC_Y,           KC_O,           KC_U,           KC_COMMA,       KC_MINUS,       
+    OSM(MOD_LSFT),  KC_R,           KC_S,           KC_T,           KC_H,           KC_F,                                           KC_QUOTE,       KC_N,           KC_A,           KC_E,           KC_I,           OSM(MOD_RSFT),  
+    CW_TOGG,        KC_Q,           KC_G,           KC_V,           KC_D,           KC_B,                                           KC_X,           KC_L,           KC_DOT,         KC_SCLN,        KC_Z,           TD(DANCE_0),    
+                                                    LT(5, KC_R),    OSL(1),                                         LT(2, KC_ENTER),KC_SPACE
   ),
   [1] = LAYOUT_voyager(
     KC_ESCAPE,      KC_TRANSPARENT, KC_TRANSPARENT, KC_QUES,        KC_UNDS,        KC_BSLS,                                        KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, 
